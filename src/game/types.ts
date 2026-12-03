@@ -1,22 +1,20 @@
-export type GameState = 'menu' | 'playing' | 'paused' | 'gameover';
-
 export type BuiltInCharacterId = 'visor' | 'mintbot' | 'coral';
 
-export type CollectibleDensity = 'low' | 'normal' | 'rich' | 'fever';
+export type CollectibleDensity = 'cozy' | 'normal' | 'rich' | 'treasure';
 export type CollectibleStyle = 'coin' | 'star' | 'cube' | 'ring' | 'custom';
-export type CollectibleKind = 'coin' | 'gem' | 'letter' | 'magnet' | 'shield' | 'turbo';
+export type CollectibleKind = 'coin' | 'gem' | 'letter' | 'magnet' | 'boots';
 
 export interface CollectibleConfig {
   enableCoins: boolean;
   enableGems: boolean;
   enableLetters: boolean;
   enableMagnet: boolean;
-  enableShield: boolean;
-  enableTurbo: boolean;
+  enableBoots: boolean;
   density: CollectibleDensity;
   style: CollectibleStyle;
   coinPoints: number;
   magnetRadius: number;
+  showRadarDots: boolean;
 }
 
 export const DEFAULT_COLLECTIBLE_CONFIG: CollectibleConfig = {
@@ -24,12 +22,12 @@ export const DEFAULT_COLLECTIBLE_CONFIG: CollectibleConfig = {
   enableGems: true,
   enableLetters: true,
   enableMagnet: true,
-  enableShield: true,
-  enableTurbo: true,
+  enableBoots: true,
   density: 'normal',
   style: 'coin',
   coinPoints: 25,
   magnetRadius: 7.5,
+  showRadarDots: true,
 };
 
 export interface CharacterTuning {
@@ -48,19 +46,29 @@ export const DEFAULT_CHARACTER_TUNING: CharacterTuning = {
   proceduralMotion: true,
 };
 
+export interface RadarDot {
+  x: number;
+  z: number;
+  kind: CollectibleKind;
+}
+
 export interface HudSnapshot {
-  state: GameState;
+  isExploring: boolean;
   score: number;
-  distance: number;
-  coins: number;
-  bestScore: number;
-  bestDistance: number;
+  collectedCount: number;
+  totalCollectibles: number;
   zoneIndex: number;
   zoneName: string;
   zoneAccent: string;
+  discoveredZones: number[];
   collectedLetters: string[];
   magnetRemaining: number;
-  shieldActive: boolean;
-  turboRemaining: number;
-  speedMultiplier: number;
+  bootsRemaining: number;
+  moveSpeed: number;
+  playerX: number;
+  playerZ: number;
+  playerYaw: number;
+  cameraYaw: number;
+  radarDots: RadarDot[];
+  allCollected: boolean;
 }
