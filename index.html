@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>COASTAL RUSH — 3D Solarpunk Revival Park</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-C2cShjJM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CiaOGbzg.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-wrap"></div>
+
+      <!-- Top Left: Live Exploration HUD + Mini-Map Radar + District Revival Quest -->
+      <header id="hud-top-left" class="hud-panel">
+        <div class="zone-pill" id="zone-pill">
+          <span class="zone-dot" id="zone-dot"></span>
+          <span id="zone-name">SUNLIT PLAZA</span>
+          <span class="zone-state-tag" id="zone-state-tag">DORMANT</span>
+        </div>
+
+        <div class="radar-card">
+          <canvas id="minimap-canvas" width="152" height="152"></canvas>
+          <div class="radar-stats">
+            <div class="stat-box compact">
+              <span class="stat-label">AWAKENED</span>
+              <span class="stat-value"><span id="hud-awakened">0</span><small>/4</small></span>
+            </div>
+            <div class="stat-box compact">
+              <span class="stat-label">ITEMS</span>
+              <span class="stat-value"><span id="hud-collected">0</span><small>/<span id="hud-total">0</span></small></span>
+            </div>
+            <div class="stat-box compact">
+              <span class="stat-label">SCORE</span>
+              <span class="stat-value" id="hud-score">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- District Drama Quest Card -->
+        <div class="quest-pill" id="quest-pill">
+          <div class="quest-header">
+            <span class="quest-kicker" id="quest-kicker">DISTRICT EVENT</span>
+            <div class="revival-pips" id="revival-pips">
+              <span class="pip" data-pip="0" title="Sunlit Plaza"></span>
+              <span class="pip" data-pip="1" title="Harbour Pier"></span>
+              <span class="pip" data-pip="2" title="Botanical Canyon"></span>
+              <span class="pip" data-pip="3" title="Golden Sunset Dome"></span>
+            </div>
+          </div>
+          <div class="quest-text" id="quest-text">Chase Runaway Ducks into Pool (0/4)</div>
+        </div>
+
+        <div class="rush-letters" id="rush-letters" aria-label="Hidden letters">
+          <span class="letter-chip" data-letter="R">R</span>
+          <span class="letter-chip" data-letter="U">U</span>
+          <span class="letter-chip" data-letter="S">S</span>
+          <span class="letter-chip" data-letter="H">H</span>
+        </div>
+        <div class="active-buffs" id="active-buffs"></div>
+      </header>
+
+      <!-- Top Right: Graphic Brand Ribbon & Minimal Icon Toolbar -->
+      <aside id="hud-top-right">
+        <div class="brand-ribbon" id="brand-ribbon">
+          <span class="brand-icon">▶</span>
+          <span>COASTAL RUSH</span>
+        </div>
+        <div class="icon-stack">
+          <button class="icon-btn" id="btn-character" title="3D Character Studio (Import .GLB/.GLTF/.FBX/.OBJ)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="7" r="4"></circle>
+              <path d="M5.5 21a6.5 6.5 0 0 1 13 0"></path>
+            </svg>
+            <span class="btn-tag">3D</span>
+          </button>
+          <button class="icon-btn" id="btn-collectibles" title="Collectibles & Speed Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-zones" title="Districts, Quests & Fast Travel">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+              <line x1="8" y1="2" x2="8" y2="18"></line>
+              <line x1="16" y1="6" x2="16" y2="22"></line>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-sound" title="Toggle Sound">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Dramatic District Entry & Color Revival Celebration Banner -->
+      <div id="zone-banner" class="zone-banner hidden">
+        <span class="zone-banner-sub" id="zone-banner-sub">ENTERING DISTRICT</span>
+        <span class="zone-banner-title" id="zone-banner-title">HARBOUR PIER</span>
+        <span class="zone-banner-detail hidden" id="zone-banner-detail"></span>
+      </div>
+
+      <!-- Floating Callout Toast -->
+      <div id="callout-toast" class="callout-toast hidden"></div>
+
+      <!-- Compact Bottom-Left Welcome Card -->
+      <section id="overlay-start" class="center-overlay">
+        <div class="hero-card">
+          <div class="hero-kicker">AWAKEN THE DORMANT SEASIDE PARK</div>
+          <h1 class="hero-title">COASTAL RUSH</h1>
+          <p class="hero-sub">
+            The seaside park has powered down into monochrome. Roam freely, trigger each district's hidden set-piece to unleash a <strong>color shockwave</strong>, and bring all four districts back to life—with your own 3D character!
+          </p>
+          <div class="hero-actions">
+            <button class="btn-primary" id="btn-play">EXPLORE FREE</button>
+            <button class="btn-secondary" id="btn-hero-character">IMPORT 3D MODEL</button>
+            <button class="btn-secondary" id="btn-hero-collectibles">COLLECTIBLES</button>
+          </div>
+          <div class="controls-legend">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+            <span><kbd>SPACE</kbd> Jump / Double Jump</span>
+            <span><kbd>SHIFT</kbd> Sprint</span>
+            <span><kbd>DRAG</kbd> / <kbd>Q</kbd><kbd>E</kbd> Rotate Camera</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Subtle Control Hint -->
+      <div id="explore-bar" class="explore-bar hidden">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>SHIFT</kbd> Sprint</span>
+        <span><kbd>SPACE</kbd> Jump</span>
+        <span><kbd>DRAG</kbd> / <kbd>Q</kbd><kbd>E</kbd> Camera</span>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div id="mobile-controls" class="mobile-controls hidden">
+        <div class="touch-pad" id="touch-pad">
+          <div class="touch-knob" id="touch-knob"></div>
+        </div>
+        <button class="touch-jump" id="touch-jump">JUMP</button>
+      </div>
+
+      <!-- Drawer: 3D Character Studio -->
+      <aside id="drawer-character" class="drawer hidden" aria-label="3D Character Studio">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-kicker">3D MODEL REPLACEMENT</div>
+            <h3>Character Studio</h3>
+          </div>
+          <button class="drawer-close" data-close-drawer>&times;</button>
+        </div>
+        <div class="drawer-body">
+          <div class="section-label">Built-In Explorers</div>
+          <div class="preset-grid" id="preset-char-grid">
+            <button class="preset-btn active" data-char-preset="visor">
+              <strong>Retro Visor</strong>
+              <span>Blue Hoodie + CRT</span>
+            </button>
+            <button class="preset-btn" data-char-preset="mintbot">
+              <strong>Solar Bot</strong>
+              <span>Mint Chassis</span>
+            </button>
+            <button class="preset-btn" data-char-preset="coral">
+              <strong>Coral Dash</strong>
+              <span>Seaside Street</span>
+            </button>
+          </div>
+
+          <div class="section-label">Import External 3D Character</div>
+          <div class="dropzone" id="char-dropzone">
+            <input type="file" id="char-file-input" accept=".glb,.gltf,.fbx,.obj" hidden />
+            <div class="dropzone-title">Drop .GLB / .GLTF / .FBX / .OBJ here</div>
+            <div class="dropzone-sub">or click to choose a local 3D model file</div>
+            <button class="btn-outline" id="btn-pick-char-file" type="button">CHOOSE 3D FILE</button>
+          </div>
+
+          <div class="sample-row">
+            <button class="btn-small" id="btn-load-sample-glb" type="button">Load Bundled Sample .GLB</button>
+            <a class="btn-small link-btn" href="./models/sample-astro-bot.glb" download="sample-astro-bot.glb">Download Sample .GLB</a>
+          </div>
+
+          <div class="url-row">
+            <input type="url" id="char-url-input" placeholder="Or paste a public .glb / .gltf URL..." />
+            <button class="btn-small" id="btn-load-char-url" type="button">LOAD</button>
+          </div>
+
+          <div class="status-pill" id="char-status">Active: Retro Visor (Built-in)</div>
+
+          <div class="section-label">Transform &amp; Animation Tuning</div>
+          <div class="control-group">
+            <label>Facing Rotation</label>
+            <div class="segmented" id="char-rot-group">
+              <button type="button" data-rot="0">0°</button>
+              <button type="button" data-rot="90">90°</button>
+              <button type="button" data-rot="180" class="active">180°</button>
+              <button type="button" data-rot="270">270°</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Scale Multiplier <span id="char-scale-val">1.00x</span></label>
+            <input type="range" id="char-scale" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <div class="control-group">
+            <label>Ground Height Offset <span id="char-y-val">0.00</span></label>
+            <input type="range" id="char-y-offset" min="-0.6" max="0.8" step="0.02" value="0" />
+          </div>
+
+          <div class="control-group">
+            <label>Animation Clip</label>
+            <select id="char-anim-select">
+              <option value="auto">Auto-Match / Procedural Motion</option>
+            </select>
+          </div>
+
+          <label class="toggle-row">
+            <input type="checkbox" id="char-proc-motion" checked />
+            <span>Procedural Walk Bounce &amp; Lean (great for static models)</span>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Drawer: Collectibles & Movement Configurator -->
+      <aside id="drawer-collectibles" class="drawer hidden" aria-label="Collectibles Configurator">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-kicker">EXPLORATION CONFIGURATOR</div>
+            <h3>Collectibles &amp; Speed</h3>
+          </div>
+          <button class="drawer-close" data-close-drawer>&times;</button>
+        </div>
+        <div class="drawer-body">
+          <div class="section-label">Exploration Pace</div>
+          <div class="control-group">
+            <label>Base Jog Speed <span id="move-speed-val">7.5 m/s</span></label>
+            <input type="range" id="move-speed-slider" min="4.5" max="13.5" step="0.5" value="7.5" />
+          </div>
+
+          <div class="section-label">Collectible Types Scattered on Map</div>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-coins" checked />
+            <span>Solar Coins (Plaza, Alleys &amp; Corners)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-gems" checked />
+            <span>Hidden Prism Gems (Rooftops, Domes &amp; Waterfalls)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-letters" checked />
+            <span>Secret R-U-S-H Letters (1 hidden in each district)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-magnet" checked />
+            <span>Item Magnet Pickups</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-boots" checked />
+            <span>Speed Boots Pickups</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-show-radar" checked />
+            <span>Show Uncollected Item Dots on Mini-Map</span>
+          </label>
+
+          <div class="section-label">World Treasure Density</div>
+          <div class="segmented" id="col-density-group">
+            <button type="button" data-density="cozy">Cozy</button>
+            <button type="button" data-density="normal" class="active">Normal</button>
+            <button type="button" data-density="rich">Rich</button>
+            <button type="button" data-density="treasure">Max</button>
+          </div>
+
+          <div class="section-label">Primary Collectible Visual Theme</div>
+          <div class="segmented" id="col-style-group">
+            <button type="button" data-style="coin" class="active">Gold Coin</button>
+            <button type="button" data-style="star">Crystal</button>
+            <button type="button" data-style="cube">Neon Cube</button>
+            <button type="button" data-style="ring">Solar Ring</button>
+          </div>
+
+          <div class="control-group">
+            <label>Points per Coin <span id="col-points-val">25</span></label>
+            <input type="range" id="col-points" min="10" max="100" step="5" value="25" />
+          </div>
+
+          <div class="control-group">
+            <label>Magnet Pull Radius <span id="col-magnet-val">7.5m</span></label>
+            <input type="range" id="col-magnet-radius" min="4" max="15" step="0.5" value="7.5" />
+          </div>
+
+          <div class="section-label">Custom 3D Collectible (.GLB / .GLTF)</div>
+          <div class="sample-row">
+            <input type="file" id="col-file-input" accept=".glb,.gltf" hidden />
+            <button class="btn-small" id="btn-pick-col-file" type="button">Upload 3D Item</button>
+            <button class="btn-small" id="btn-respawn-col" type="button">Respawn All Items</button>
+          </div>
+          <button class="btn-small" id="btn-reset-col" type="button">Reset Collectibles Defaults</button>
+          <div class="status-pill" id="col-status">Using built-in Gold Coin mesh</div>
+        </div>
+      </aside>
+
+      <!-- Drawer: Districts, Quests & Fast Travel -->
+      <aside id="drawer-zones" class="drawer hidden" aria-label="Districts and Quests">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-kicker">WORLD REVIVAL &amp; SET-PIECES</div>
+            <h3>Districts &amp; Events</h3>
+          </div>
+          <button class="drawer-close" data-close-drawer>&times;</button>
+        </div>
+        <div class="drawer-body">
+          <p class="drawer-hint">
+            Complete each district's interactive set-piece to fire a <strong>color-revival shockwave</strong> and bring its landmarks back to life. Click any district to fast-travel there!
+          </p>
+          <div class="zone-cards" id="zone-cards">
+            <button class="zone-card active" data-zone-idx="0">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#38bdf8,#2eb8a6);"></span>
+              <div class="zone-card-copy">
+                <strong>01 · Sunlit Plaza <em class="z-badge" data-zbadge="0">Dormant</em></strong>
+                <span>Chase 4 runaway yellow ducks into the Plaza Pool to start the Solar Globe &amp; Monorail</span>
+              </div>
+            </button>
+            <button class="zone-card" data-zone-idx="1">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#0284c7,#f59e0b);"></span>
+              <div class="zone-card-copy">
+                <strong>02 · Harbour Pier <em class="z-badge" data-zbadge="1">Dormant</em></strong>
+                <span>Climb stacked crates &amp; press the red crane switch to smash the Golden Mystery Crate</span>
+              </div>
+            </button>
+            <button class="zone-card" data-zone-idx="2">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#10b981,#67e8f9);"></span>
+              <div class="zone-card-copy">
+                <strong>03 · Botanical Canyon <em class="z-badge" data-zbadge="2">Dormant</em></strong>
+                <span>Walk straight through the North Waterfall into the secret cave to sprout giant blooms</span>
+              </div>
+            </button>
+            <button class="zone-card" data-zone-idx="3">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#fb7185,#6366f1);"></span>
+              <div class="zone-card-copy">
+                <strong>04 · Golden Sunset Dome <em class="z-badge" data-zbadge="3">Dormant</em></strong>
+                <span>Climb the 3-tier Sunset Spire &amp; ignite the Party Pad for live 3D sky fireworks</span>
+              </div>
+            </button>
+          </div>
+          <div class="section-label">World State Controls</div>
+          <div class="sample-row">
+            <button class="btn-small" id="btn-awaken-all" type="button">Awaken All (Full Color)</button>
+            <button class="btn-small" id="btn-reset-world" type="button">Reset to Dormant</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>
