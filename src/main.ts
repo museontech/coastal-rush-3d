@@ -7,10 +7,14 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvasWrap = $('canvas-wrap');
 const zoneNameEl = $('zone-name');
 const zoneDotEl = $('zone-dot');
+const zoneStateTag = $('zone-state-tag');
+const hudAwakened = $('hud-awakened');
 const hudCollected = $('hud-collected');
 const hudTotal = $('hud-total');
 const hudScore = $('hud-score');
-const hudZones = $('hud-zones');
+const questPill = $('quest-pill');
+const questKicker = $('quest-kicker');
+const questText = $('quest-text');
 const rushLettersWrap = $('rush-letters');
 const activeBuffsWrap = $('active-buffs');
 const minimapCanvas = $<HTMLCanvasElement>('minimap-canvas');
@@ -21,7 +25,9 @@ const exploreBar = $('explore-bar');
 const mobileControls = $('mobile-controls');
 
 const zoneBanner = $('zone-banner');
+const zoneBannerSub = $('zone-banner-sub');
 const zoneBannerTitle = $('zone-banner-title');
+const zoneBannerDetail = $('zone-banner-detail');
 const calloutToast = $('callout-toast');
 
 const btnPlay = $('btn-play');
@@ -40,35 +46,40 @@ let bannerTimeout = 0;
 let toastTimeout = 0;
 let openDrawerId: string | null = null;
 
-function showZoneBanner(name: string) {
-  zoneBannerTitle.textContent = name;
+function showBanner(sub: string, title: string, detail = '', duration = 2400) {
+  zoneBannerSub.textContent = sub;
+  zoneBannerTitle.textContent = title;
+  if (detail) {
+    zoneBannerDetail.textContent = detail;
+    zoneBannerDetail.classList.remove('hidden');
+  } else {
+    zoneBannerDetail.classList.add('hidden');
+  }
   zoneBanner.classList.remove('hidden');
   window.clearTimeout(bannerTimeout);
-  bannerTimeout = window.setTimeout(() => zoneBanner.classList.add('hidden'), 2200);
+  bannerTimeout = window.setTimeout(() => zoneBanner.classList.add('hidden'), duration);
 }
 
 function showCallout(text: string) {
   calloutToast.textContent = text;
   calloutToast.classList.remove('hidden');
   window.clearTimeout(toastTimeout);
-  toastTimeout = window.setTimeout(() => calloutToast.classList.add('hidden'), 1800);
+  toastTimeout = window.setTimeout(() => calloutToast.classList.add('hidden'), 2000);
 }
 
-/** Render real-time 4-district coastal mini-map with scattered collectible radar dots & player arrow */
+/** Render real-time 4-district mini-map showing Dormant vs Awakened color + pulsing Quest Beacons! */
 function drawMinimap(hud: HudSnapshot) {
   const ctx = minimapCtx;
   const w = minimapCanvas.width;
   const h = minimapCanvas.height;
 
-  // World bounds mapped onto 152x152 minimap: x in [-105, 105], z in [-120, 46]
   const toMapX = (wx: number) => ((wx + 105) / 210) * w;
   const toMapY = (wz: number) => ((wz + 120) / 166) * h;
 
-  // Ocean backdrop
-  ctx.fillStyle = '#0e78ae';
+  const awake = new Set(hud.awakenedZones);
+  ctx.fillStyle = awake.size > 0 ? '#0e78ae' : '#4a647c';
   ctx.fillRect(0, 0, w, h);
 
-  // District footprints
   const drawRect = (x1: number, z1: number, x2: number, z2: number, fill: string, stroke: string) => {
     const mx = toMapX(x1);
     const my = toMapY(z1);
@@ -81,38 +92,43 @@ function drawMinimap(hud: HudSnapshot) {
     ctx.strokeRect(mx, my, mw, mh);
   };
 
-  // Sunset Dome (North)
-  drawRect(-44, -112, 44, -42, '#f9a8d4', '#be185d');
-  // Botanical Canyon (West)
-  drawRect(-94, -46, -38, 28, '#a7f3d0', '#047857');
-  // Harbour Pier (East)
-  drawRect(38, -38, 95, 28, '#fcd34d', '#b45309');
-  // Sunlit Plaza (Center)
-  drawRect(-38, -42, 38, 34, '#f8f5ef', '#0f172a');
+  // Districts shift from slate-gray to vivid color on the mini-map as you awaken them!
+  drawRect(-44, -112, 44, -42, awake.has(3) ? '#f9a8d4' : '#94a3b8', awake.has(3) ? '#be185d' : '#475569');
+  drawRect(-94, -46, -38, 28, awake.has(2) ? '#a7f3d0' : '#9ca3af', awake.has(2) ? '#047857' : '#475569');
+  drawRect(38, -38, 95, 28, awake.has(1) ? '#fcd34d' : '#94a3b8', awake.has(1) ? '#b45309' : '#475569');
+  drawRect(-38, -42, 38, 34, awake.has(0) ? '#f8f5ef' : '#cbd5e1', '#0f172a');
 
-  // Uncollected item radar dots
+  // Collectible & Quest Beacon dots
+  const pulseR = 4.6 + Math.sin(performance.now() * 0.008) * 1.1;
   for (const dot of hud.radarDots) {
     const dx = toMapX(dot.x);
     const dy = toMapY(dot.z);
     ctx.beginPath();
-    if (dot.kind === 'letter') {
+    if (dot.kind === 'quest') {
+      ctx.fillStyle = '#ef4444';
+      ctx.arc(dx, dy, pulseR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    } else if (dot.kind === 'letter') {
       ctx.fillStyle = '#fbbf24';
-      ctx.arc(dx, dy, 3.8, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 3.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (dot.kind === 'gem') {
       ctx.fillStyle = '#22d3ee';
-      ctx.arc(dx, dy, 3.0, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 2.9, 0, Math.PI * 2);
       ctx.fill();
     } else if (dot.kind === 'magnet' || dot.kind === 'boots') {
       ctx.fillStyle = '#ec4899';
-      ctx.arc(dx, dy, 3.0, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 2.9, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.fillStyle = '#f59e0b';
-      ctx.arc(dx, dy, 2.2, 0, Math.PI * 2);
+      ctx.arc(dx, dy, 2.1, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -138,12 +154,32 @@ function drawMinimap(hud: HudSnapshot) {
 }
 
 function renderHud(hud: HudSnapshot) {
+  const isAwake = hud.awakenedZones.includes(hud.zoneIndex);
   zoneNameEl.textContent = hud.zoneName;
   zoneDotEl.style.background = hud.zoneAccent;
+  zoneStateTag.textContent = isAwake ? 'AWAKENED' : 'DORMANT';
+  zoneStateTag.classList.toggle('awake', isAwake);
+
+  hudAwakened.textContent = String(hud.awakenedZones.length);
   hudCollected.textContent = String(hud.collectedCount);
   hudTotal.textContent = String(hud.totalCollectibles);
   hudScore.textContent = hud.score.toLocaleString();
-  hudZones.textContent = String(hud.discoveredZones.length);
+
+  questPill.classList.toggle('done', hud.currentQuestDone);
+  questKicker.textContent = hud.currentQuestDone ? '✓ DISTRICT AWAKENED' : '★ DISTRICT SET-PIECE';
+  questText.textContent = hud.currentQuestTitle;
+
+  document.querySelectorAll<HTMLElement>('[data-pip]').forEach((pip) => {
+    const idx = Number(pip.dataset.pip);
+    pip.classList.toggle('lit', hud.awakenedZones.includes(idx));
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-zbadge]').forEach((b) => {
+    const idx = Number(b.dataset.zbadge);
+    const lit = hud.awakenedZones.includes(idx);
+    b.textContent = lit ? 'Awakened' : 'Dormant';
+    b.classList.toggle('awake', lit);
+  });
 
   overlayStart.classList.toggle('hidden', hud.isExploring || openDrawerId !== null);
   exploreBar.classList.toggle('hidden', !hud.isExploring || openDrawerId !== null);
@@ -170,7 +206,10 @@ function renderHud(hud: HudSnapshot) {
 
 const engine = new GameEngine(canvasWrap, {
   onHudUpdate: renderHud,
-  onZoneChange: (_idx, name) => showZoneBanner(name),
+  onZoneChange: (_idx, name, awakened) =>
+    showBanner(awakened ? 'AWAKENED DISTRICT' : 'DORMANT DISTRICT', name, '', 2000),
+  onDistrictAwakenBanner: (_idx, name, detail) =>
+    showBanner('★ COLOR SHOCKWAVE — DISTRICT AWAKENED ★', name, detail, 3400),
   onCallout: showCallout,
 });
 
@@ -208,7 +247,6 @@ function toggleDrawer(id: 'character' | 'collectibles' | 'zones') {
   }
 }
 
-// Primary explore & toolbar actions
 btnPlay.addEventListener('click', () => {
   closeAllDrawers();
   engine.enterExploreMode();
@@ -227,7 +265,7 @@ $('btn-hero-character').addEventListener('click', () => toggleDrawer('character'
 $('btn-hero-collectibles').addEventListener('click', () => toggleDrawer('collectibles'));
 document.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', closeAllDrawers));
 
-// === Mobile Virtual Thumbstick ===
+// === Mobile Touch Pad ===
 const touchPad = $('touch-pad');
 const touchKnob = $('touch-knob');
 let padActive = false;
@@ -266,7 +304,7 @@ $('touch-jump').addEventListener('pointerdown', (e) => {
   engine.triggerJump();
 });
 
-// === 3D Character Studio Controls ===
+// === 3D Character Studio ===
 const charStatus = $('char-status');
 const charAnimSelect = $<HTMLSelectElement>('char-anim-select');
 const charScaleInput = $<HTMLInputElement>('char-scale');
@@ -400,22 +438,15 @@ charScaleInput.addEventListener('input', () => {
   charScaleVal.textContent = `${v.toFixed(2)}x`;
   engine.updateCharacterTuning({ scale: v });
 });
-
 charYInput.addEventListener('input', () => {
   const v = Number(charYInput.value);
   charYVal.textContent = v.toFixed(2);
   engine.updateCharacterTuning({ yOffset: v });
 });
+charAnimSelect.addEventListener('change', () => engine.updateCharacterTuning({ selectedClip: charAnimSelect.value }));
+charProcCheck.addEventListener('change', () => engine.updateCharacterTuning({ proceduralMotion: charProcCheck.checked }));
 
-charAnimSelect.addEventListener('change', () => {
-  engine.updateCharacterTuning({ selectedClip: charAnimSelect.value });
-});
-
-charProcCheck.addEventListener('change', () => {
-  engine.updateCharacterTuning({ proceduralMotion: charProcCheck.checked });
-});
-
-// === Collectibles & Exploration Speed Controls ===
+// === Collectibles & Speed Configurator ===
 const colStatus = $('col-status');
 const moveSpeedSlider = $<HTMLInputElement>('move-speed-slider');
 const moveSpeedVal = $('move-speed-val');
@@ -450,7 +481,6 @@ function syncCollectibleUi() {
     b.classList.toggle('active', b.dataset.style === c.style);
   });
 }
-
 syncCollectibleUi();
 
 const colToggleMap: Array<[string, keyof ReturnType<typeof engine.collectibles.getConfig>]> = [
@@ -489,7 +519,6 @@ colPoints.addEventListener('input', () => {
   colPointsVal.textContent = String(v);
   engine.updateCollectibles({ coinPoints: v });
 });
-
 colMagnet.addEventListener('input', () => {
   const v = Number(colMagnet.value);
   colMagnetVal.textContent = `${v.toFixed(1)}m`;
@@ -515,7 +544,6 @@ colFileInput.addEventListener('change', async () => {
 });
 
 $('btn-respawn-col').addEventListener('click', () => engine.respawnAllCollectibles());
-
 $('btn-reset-col').addEventListener('click', () => {
   engine.resetCollectibles();
   colStatus.className = 'status-pill';
@@ -523,7 +551,7 @@ $('btn-reset-col').addEventListener('click', () => {
   syncCollectibleUi();
 });
 
-// === Map Zones Fast Travel ===
+// === Districts, Fast Travel & World State ===
 document.querySelectorAll<HTMLButtonElement>('.zone-card').forEach((card) => {
   card.addEventListener('click', () => {
     const idx = Number(card.dataset.zoneIdx);
@@ -531,4 +559,14 @@ document.querySelectorAll<HTMLButtonElement>('.zone-card').forEach((card) => {
     engine.teleportToZone(idx);
     closeAllDrawers();
   });
+});
+
+$('btn-awaken-all').addEventListener('click', () => {
+  engine.awakenAllInstantly();
+  closeAllDrawers();
+});
+
+$('btn-reset-world').addEventListener('click', () => {
+  engine.resetWorldToDormant();
+  closeAllDrawers();
 });

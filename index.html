@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>COASTAL RUSH — 3D Solarpunk Open-World Explorer</title>
+    <title>COASTAL RUSH — 3D Solarpunk Revival Park</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,29 +15,44 @@
     <div id="app">
       <div id="canvas-wrap"></div>
 
-      <!-- Top Left: Live Exploration HUD + Interactive Mini-Map Radar -->
+      <!-- Top Left: Live Exploration HUD + Mini-Map Radar + District Revival Quest -->
       <header id="hud-top-left" class="hud-panel">
         <div class="zone-pill" id="zone-pill">
           <span class="zone-dot" id="zone-dot"></span>
           <span id="zone-name">SUNLIT PLAZA</span>
+          <span class="zone-state-tag" id="zone-state-tag">DORMANT</span>
         </div>
 
         <div class="radar-card">
           <canvas id="minimap-canvas" width="152" height="152"></canvas>
           <div class="radar-stats">
             <div class="stat-box compact">
-              <span class="stat-label">COLLECTED</span>
+              <span class="stat-label">AWAKENED</span>
+              <span class="stat-value"><span id="hud-awakened">0</span><small>/4</small></span>
+            </div>
+            <div class="stat-box compact">
+              <span class="stat-label">ITEMS</span>
               <span class="stat-value"><span id="hud-collected">0</span><small>/<span id="hud-total">0</span></small></span>
             </div>
             <div class="stat-box compact">
               <span class="stat-label">SCORE</span>
               <span class="stat-value" id="hud-score">0</span>
             </div>
-            <div class="stat-box compact">
-              <span class="stat-label">ZONES</span>
-              <span class="stat-value"><span id="hud-zones">1</span><small>/4</small></span>
+          </div>
+        </div>
+
+        <!-- District Drama Quest Card -->
+        <div class="quest-pill" id="quest-pill">
+          <div class="quest-header">
+            <span class="quest-kicker" id="quest-kicker">DISTRICT EVENT</span>
+            <div class="revival-pips" id="revival-pips">
+              <span class="pip" data-pip="0" title="Sunlit Plaza"></span>
+              <span class="pip" data-pip="1" title="Harbour Pier"></span>
+              <span class="pip" data-pip="2" title="Botanical Canyon"></span>
+              <span class="pip" data-pip="3" title="Golden Sunset Dome"></span>
             </div>
           </div>
+          <div class="quest-text" id="quest-text">Chase Runaway Ducks into Pool (0/4)</div>
         </div>
 
         <div class="rush-letters" id="rush-letters" aria-label="Hidden letters">
@@ -68,7 +83,7 @@
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
             </svg>
           </button>
-          <button class="icon-btn" id="btn-zones" title="Map Zones & Fast Travel">
+          <button class="icon-btn" id="btn-zones" title="Districts, Quests & Fast Travel">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
               <line x1="8" y1="2" x2="8" y2="18"></line>
@@ -90,22 +105,23 @@
         </div>
       </aside>
 
-      <!-- Zone Discovery Banner -->
+      <!-- Dramatic District Entry & Color Revival Celebration Banner -->
       <div id="zone-banner" class="zone-banner hidden">
-        <span class="zone-banner-sub">ENTERING DISTRICT</span>
+        <span class="zone-banner-sub" id="zone-banner-sub">ENTERING DISTRICT</span>
         <span class="zone-banner-title" id="zone-banner-title">HARBOUR PIER</span>
+        <span class="zone-banner-detail hidden" id="zone-banner-detail"></span>
       </div>
 
       <!-- Floating Callout Toast -->
       <div id="callout-toast" class="callout-toast hidden"></div>
 
-      <!-- Compact Bottom-Left Welcome Card (Does not cover character!) -->
+      <!-- Compact Bottom-Left Welcome Card -->
       <section id="overlay-start" class="center-overlay">
         <div class="hero-card">
-          <div class="hero-kicker">OPEN-WORLD SOLARPUNK PARK</div>
+          <div class="hero-kicker">AWAKEN THE DORMANT SEASIDE PARK</div>
           <h1 class="hero-title">COASTAL RUSH</h1>
           <p class="hero-sub">
-            Roam freely at your own pace across four connected seaside districts, climb ramps and rooftops for hidden collectibles, or drop in your own 3D character.
+            The seaside park has powered down into monochrome. Roam freely, trigger each district's hidden set-piece to unleash a <strong>color shockwave</strong>, and bring all four districts back to life—with your own 3D character!
           </p>
           <div class="hero-actions">
             <button class="btn-primary" id="btn-play">EXPLORE FREE</button>
@@ -121,7 +137,7 @@
         </div>
       </section>
 
-      <!-- Bottom Subtle Control Hint during Free Exploration -->
+      <!-- Bottom Subtle Control Hint -->
       <div id="explore-bar" class="explore-bar hidden">
         <span><kbd>WASD</kbd> Move</span>
         <span><kbd>SHIFT</kbd> Sprint</span>
@@ -297,48 +313,53 @@
         </div>
       </aside>
 
-      <!-- Drawer: Map Zones & Fast Travel -->
-      <aside id="drawer-zones" class="drawer hidden" aria-label="Map Zones">
+      <!-- Drawer: Districts, Quests & Fast Travel -->
+      <aside id="drawer-zones" class="drawer hidden" aria-label="Districts and Quests">
         <div class="drawer-header">
           <div>
-            <div class="drawer-kicker">CONNECTED SEASIDE PENINSULA</div>
-            <h3>Districts &amp; Fast Travel</h3>
+            <div class="drawer-kicker">WORLD REVIVAL &amp; SET-PIECES</div>
+            <h3>Districts &amp; Events</h3>
           </div>
           <button class="drawer-close" data-close-drawer>&times;</button>
         </div>
         <div class="drawer-body">
           <p class="drawer-hint">
-            All four districts are physically connected—walk seamlessly across bridges and ramps to explore, or click any district below to fast-travel there instantly.
+            Complete each district's interactive set-piece to fire a <strong>color-revival shockwave</strong> and bring its landmarks back to life. Click any district to fast-travel there!
           </p>
           <div class="zone-cards" id="zone-cards">
             <button class="zone-card active" data-zone-idx="0">
-              <span class="zone-swatch" style="background: linear-gradient(135deg,#38bdf8,#f2ede4);"></span>
-              <div>
-                <strong>01 · Sunlit Plaza (Center)</strong>
-                <span>Skate bowls, mint pavilion roof &amp; Solar Globe island</span>
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#38bdf8,#2eb8a6);"></span>
+              <div class="zone-card-copy">
+                <strong>01 · Sunlit Plaza <em class="z-badge" data-zbadge="0">Dormant</em></strong>
+                <span>Chase 4 runaway yellow ducks into the Plaza Pool to start the Solar Globe &amp; Monorail</span>
               </div>
             </button>
             <button class="zone-card" data-zone-idx="1">
               <span class="zone-swatch" style="background: linear-gradient(135deg,#0284c7,#f59e0b);"></span>
-              <div>
-                <strong>02 · Harbour Pier (East)</strong>
-                <span>Cedar boardwalk, climbable shipping containers &amp; cranes</span>
+              <div class="zone-card-copy">
+                <strong>02 · Harbour Pier <em class="z-badge" data-zbadge="1">Dormant</em></strong>
+                <span>Climb stacked crates &amp; press the red crane switch to smash the Golden Mystery Crate</span>
               </div>
             </button>
             <button class="zone-card" data-zone-idx="2">
               <span class="zone-swatch" style="background: linear-gradient(135deg,#10b981,#67e8f9);"></span>
-              <div>
-                <strong>03 · Botanical Canyon (West)</strong>
-                <span>Twin waterfalls, vine arches &amp; walk-in glass greenhouses</span>
+              <div class="zone-card-copy">
+                <strong>03 · Botanical Canyon <em class="z-badge" data-zbadge="2">Dormant</em></strong>
+                <span>Walk straight through the North Waterfall into the secret cave to sprout giant blooms</span>
               </div>
             </button>
             <button class="zone-card" data-zone-idx="3">
               <span class="zone-swatch" style="background: linear-gradient(135deg,#fb7185,#6366f1);"></span>
-              <div>
-                <strong>04 · Golden Sunset Dome (North)</strong>
-                <span>Twilight sky, glowing neon arcs &amp; 3-tier Sunset Spire</span>
+              <div class="zone-card-copy">
+                <strong>04 · Golden Sunset Dome <em class="z-badge" data-zbadge="3">Dormant</em></strong>
+                <span>Climb the 3-tier Sunset Spire &amp; ignite the Party Pad for live 3D sky fireworks</span>
               </div>
             </button>
+          </div>
+          <div class="section-label">World State Controls</div>
+          <div class="sample-row">
+            <button class="btn-small" id="btn-awaken-all" type="button">Awaken All (Full Color)</button>
+            <button class="btn-small" id="btn-reset-world" type="button">Reset to Dormant</button>
           </div>
         </div>
       </aside>

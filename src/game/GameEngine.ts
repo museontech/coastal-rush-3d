@@ -11,11 +11,23 @@ interface Particle {
   vel: THREE.Vector3;
   life: number;
   maxLife: number;
+  gravity: number;
+}
+
+interface FireworkRocket {
+  mesh: THREE.Mesh;
+  x: number;
+  y: number;
+  z: number;
+  vy: number;
+  targetY: number;
+  color: number;
 }
 
 export interface EngineCallbacks {
   onHudUpdate: (hud: HudSnapshot) => void;
-  onZoneChange: (zoneIndex: number, zoneName: string) => void;
+  onZoneChange: (zoneIndex: number, zoneName: string, awakened: boolean) => void;
+  onDistrictAwakenBanner: (zoneIndex: number, zoneName: string, detail: string) => void;
   onCallout: (text: string) => void;
 }
 
@@ -37,13 +49,21 @@ export class GameEngine {
 
   private buffAura: THREE.Mesh;
   private particles: Particle[] = [];
-  private particleGeo = new THREE.OctahedronGeometry(0.16, 0);
+  private rockets: FireworkRocket[] = [];
+  private particleGeo = new THREE.OctahedronGeometry(0.18, 0);
+  private rocketGeo = new THREE.SphereGeometry(0.28, 6, 6);
+  private fireworkCooldown = 0;
 
-  // Exploration state (no forced auto-run!)
+  // Exploration state
   private isExploring = false;
   private showcaseMode = false;
   private currentZoneIdx = 0;
   private discoveredZones = new Set<number>([0]);
+
+  // Dramatic cinematic camera & screen shake
+  private cinematicTimer = 0;
+  private cinematicFocus = new THREE.Vector3();
+  private cameraShake = 0;
 
   // Player 3D free-roam physics
   private px = ZONES[0].spawnX;
@@ -55,24 +75,24 @@ export class GameEngine {
   private lastSafePos = new THREE.Vector3(ZONES[0].spawnX, ZONES[0].spawnY, ZONES[0].spawnZ);
   private isGrounded = true;
   private jumpsUsed = 0;
-  private baseMoveSpeed = 7.5; // Relaxed, pleasant jog speed (m/s)
+  private baseMoveSpeed = 7.5;
 
-  // Free orbit third-person camera
-  private cameraYaw = 0; // 0 looks north (-Z)
+  // Orbit camera
+  private cameraYaw = 0;
   private cameraPitch = 0.28;
   private cameraDist = 8.4;
   private isDraggingCam = false;
   private lastPointerX = 0;
   private lastPointerY = 0;
 
-  // Score & collectibles progress
+  // Progress
   private score = 0;
   private collectedLetters = new Set<string>();
   private magnetTimer = 0;
   private bootsTimer = 0;
   private celebratedAll = false;
 
-  // Input state
+  // Input
   private keys = new Set<string>();
   private virtualMoveX = 0;
   private virtualMoveZ = 0;
@@ -97,7 +117,7 @@ export class GameEngine {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.fog = new THREE.Fog(ZONES[0].fogColor, ZONES[0].fogNear, ZONES[0].fogFar);
+    this.fog = new THREE.Fog(ZONES[0].dormantFogColor, ZONES[0].fogNear, ZONES[0].fogFar);
     this.scene.fog = this.fog;
 
     this.camera = new THREE.PerspectiveCamera(
@@ -107,16 +127,16 @@ export class GameEngine {
       540
     );
 
-    this.hemiLight = new THREE.HemisphereLight(ZONES[0].hemiSky, ZONES[0].hemiGround, ZONES[0].hemiIntensity);
+    this.hemiLight = new THREE.HemisphereLight(0xcbd5e1, 0x64748b, 1.0);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(ZONES[0].sunColor, ZONES[0].sunIntensity);
+    this.sunLight = new THREE.DirectionalLight(0xe2e8f0, ZONES[0].dormantSunIntensity);
     this.sunLight.position.set(28, 46, 26);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 5;
     this.sunLight.shadow.camera.far = 160;
-    const d = 46;
+    const d = 48;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
@@ -125,7 +145,6 @@ export class GameEngine {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
-    // Player & Power-up Aura
     this.character.container.position.set(this.px, this.py, this.pz);
     this.scene.add(this.character.container);
 
@@ -138,7 +157,6 @@ export class GameEngine {
     this.buffAura.visible = false;
     this.character.container.add(this.buffAura);
 
-    // Open 4-district seaside world
     this.world = new OpenWorldBuilder(this.scene, this.collectibles);
 
     this.bindEvents();
@@ -172,7 +190,6 @@ export class GameEngine {
     const code = e.code;
     this.keys.add(code);
 
-    // Pressing any movement key starts exploring seamlessly without forcing auto-run!
     if (
       !this.isExploring &&
       !this.showcaseMode &&
@@ -204,7 +221,6 @@ export class GameEngine {
     const dy = e.clientY - this.lastPointerY;
     this.lastPointerX = e.clientX;
     this.lastPointerY = e.clientY;
-
     this.cameraYaw -= dx * 0.006;
     this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch + dy * 0.0045, 0.08, 0.92);
   };
@@ -215,7 +231,7 @@ export class GameEngine {
 
   private onWheel = (e: WheelEvent) => {
     if (this.showcaseMode) return;
-    this.cameraDist = THREE.MathUtils.clamp(this.cameraDist + e.deltaY * 0.006, 4.8, 16.0);
+    this.cameraDist = THREE.MathUtils.clamp(this.cameraDist + e.deltaY * 0.006, 4.8, 17.5);
   };
 
   public setVirtualInput(mx: number, mz: number) {
@@ -254,10 +270,6 @@ export class GameEngine {
   public setBaseMoveSpeed(speed: number) {
     this.baseMoveSpeed = THREE.MathUtils.clamp(speed, 4.0, 14.0);
     this.emitHud();
-  }
-
-  public getBaseMoveSpeed(): number {
-    return this.baseMoveSpeed;
   }
 
   public selectBuiltInCharacter(preset: BuiltInCharacterId): CharacterLoadResult {
@@ -305,7 +317,21 @@ export class GameEngine {
     return name;
   }
 
-  /** Fast-travel directly to any of the 4 scenic coastal districts */
+  public awakenAllInstantly() {
+    this.world.awakenAllInstantly();
+    this.audio.playAwakenWave();
+    this.callbacks.onCallout('FULL COLOR MODE — ALL 4 DISTRICTS AWAKENED!');
+    this.emitHud();
+  }
+
+  public resetWorldToDormant() {
+    this.world.resetAllWorldEvents();
+    this.respawnAllCollectibles();
+    this.teleportToZone(0);
+    this.callbacks.onCallout('PARK RESET TO DORMANT MODE!');
+    this.emitHud();
+  }
+
   public teleportToZone(zoneIdx: number) {
     const z = ZONES[zoneIdx] || ZONES[0];
     this.px = z.spawnX;
@@ -317,7 +343,6 @@ export class GameEngine {
     this.lastSafePos.set(this.px, z.spawnY, this.pz);
     this.character.container.position.set(this.px, this.py, this.pz);
 
-    // Orient camera toward the heart of that district
     const lookDx = z.centerX - z.spawnX;
     const lookDz = z.centerZ - z.spawnZ;
     if (Math.hypot(lookDx, lookDz) > 0.5) {
@@ -328,25 +353,83 @@ export class GameEngine {
     this.currentZoneIdx = zoneIdx;
     this.discoveredZones.add(zoneIdx);
     this.audio.playZoneShift();
-    this.callbacks.onZoneChange(zoneIdx, z.name);
-    this.spawnBurst(this.px, this.py + 0.8, this.pz, 0x67e8f9, 14);
+    this.callbacks.onZoneChange(zoneIdx, z.name, this.world.awakenedZones.has(zoneIdx));
+    this.spawnBurst(this.px, this.py + 0.8, this.pz, 0x67e8f9, 12);
     this.emitHud();
   }
 
-  private spawnBurst(x: number, y: number, z: number, color: number, count: number) {
+  private spawnBurst(x: number, y: number, z: number, color: number, count: number, spread = 4.5, gravity = 13) {
     const mat = new THREE.MeshBasicMaterial({ color });
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(this.particleGeo, mat);
       m.position.set(x, y, z);
       const angle = Math.random() * Math.PI * 2;
-      const spd = 2.0 + Math.random() * 4.2;
+      const elev = (Math.random() - 0.15) * Math.PI;
+      const spd = 2.0 + Math.random() * spread;
       this.scene.add(m);
       this.particles.push({
         mesh: m,
-        vel: new THREE.Vector3(Math.cos(angle) * spd, 2.0 + Math.random() * 4.0, Math.sin(angle) * spd),
-        life: 0.45 + Math.random() * 0.25,
-        maxLife: 0.7,
+        vel: new THREE.Vector3(
+          Math.cos(angle) * Math.cos(elev) * spd,
+          Math.abs(Math.sin(elev)) * spd + 1.8,
+          Math.sin(angle) * Math.cos(elev) * spd
+        ),
+        life: 0.55 + Math.random() * 0.4,
+        maxLife: 0.95,
+        gravity,
       });
+    }
+  }
+
+  private launchFirework(originX: number, originZ: number) {
+    const palette = [0xfb7185, 0x22d3ee, 0xfbbf24, 0x34d399, 0xc084fc, 0xffffff];
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const mesh = new THREE.Mesh(this.rocketGeo, new THREE.MeshBasicMaterial({ color }));
+    const x = originX + (Math.random() - 0.5) * 38;
+    const z = originZ + (Math.random() - 0.5) * 24;
+    mesh.position.set(x, 3, z);
+    this.scene.add(mesh);
+    this.rockets.push({
+      mesh,
+      x,
+      y: 3,
+      z,
+      vy: 18 + Math.random() * 7,
+      targetY: 12 + Math.random() * 7,
+      color,
+    });
+    if (this.currentZoneIdx === 3 || this.world.awakenedZones.size >= 4) {
+      this.audio.playFirework();
+    }
+  }
+
+  private updateFireworks(dt: number) {
+    const sunsetAwake = this.world.awakenedZones.has(3);
+    const allAwake = this.world.awakenedZones.size >= 4;
+
+    if (sunsetAwake || allAwake) {
+      this.fireworkCooldown -= dt;
+      if (this.fireworkCooldown <= 0) {
+        this.fireworkCooldown = allAwake ? 0.85 : 1.35;
+        if (allAwake && Math.random() < 0.45) {
+          this.launchFirework(this.px, this.pz - 12);
+        } else {
+          this.launchFirework(0, -84);
+        }
+      }
+    }
+
+    for (let i = this.rockets.length - 1; i >= 0; i--) {
+      const r = this.rockets[i];
+      r.y += r.vy * dt;
+      r.mesh.position.y = r.y;
+      if (r.y >= r.targetY) {
+        this.scene.remove(r.mesh);
+        this.rockets.splice(i, 1);
+        // Explode into vivid 3D starburst!
+        this.spawnBurst(r.x, r.y, r.z, r.color, 20, 11.5, 6.5);
+        this.spawnBurst(r.x, r.y, r.z, 0xffffff, 8, 7.0, 5.0);
+      }
     }
   }
 
@@ -359,7 +442,7 @@ export class GameEngine {
         this.particles.splice(i, 1);
         continue;
       }
-      p.vel.y -= 13 * dt;
+      p.vel.y -= p.gravity * dt;
       p.mesh.position.addScaledVector(p.vel, dt);
       p.mesh.rotation.x += dt * 7;
       p.mesh.rotation.y += dt * 5;
@@ -386,6 +469,7 @@ export class GameEngine {
       });
     }
 
+    this.updateFireworks(dt);
     this.updateParticles(dt);
     this.world.updateAnimations(dt, this.elapsed, this.currentZoneIdx);
     this.updateLightingAndCamera(dt);
@@ -393,15 +477,12 @@ export class GameEngine {
   };
 
   private stepFreeRoam(dt: number) {
-    // Camera keyboard orbit (Q / E)
     if (this.keys.has('KeyQ')) this.cameraYaw += dt * 1.9;
     if (this.keys.has('KeyE')) this.cameraYaw -= dt * 1.9;
-
-    // Timers
     if (this.magnetTimer > 0) this.magnetTimer = Math.max(0, this.magnetTimer - dt);
     if (this.bootsTimer > 0) this.bootsTimer = Math.max(0, this.bootsTimer - dt);
+    if (this.cinematicTimer > 0) this.cinematicTimer = Math.max(0, this.cinematicTimer - dt);
 
-    // Gather directional input (ONLY moves when the player presses keys or virtual pad!)
     let inputX = this.virtualMoveX;
     let inputZ = this.virtualMoveZ;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) inputX -= 1;
@@ -418,8 +499,6 @@ export class GameEngine {
     if (this.isExploring && mag > 0.05) {
       const nx = inputX / Math.max(1, mag);
       const nz = inputZ / Math.max(1, mag);
-
-      // Rotate input vector by cameraYaw so W always goes forward from camera view!
       const sinY = Math.sin(this.cameraYaw);
       const cosY = Math.cos(this.cameraYaw);
       const worldDirX = nx * cosY + nz * sinY;
@@ -443,7 +522,6 @@ export class GameEngine {
     this.vx = THREE.MathUtils.lerp(this.vx, desiredVx, Math.min(1, dt * accel));
     this.vz = THREE.MathUtils.lerp(this.vz, desiredVz, Math.min(1, dt * accel));
 
-    // Horizontal wall-sliding collision against SolidBoxes
     const radius = 0.42;
     const stepAllowance = 0.58;
 
@@ -461,13 +539,10 @@ export class GameEngine {
       this.vz = 0;
     }
 
-    // Clamp to broad coastal ocean perimeter
     this.px = THREE.MathUtils.clamp(this.px, -104, 104);
     this.pz = THREE.MathUtils.clamp(this.pz, -118, 44);
 
-    // Compute exact walkable floor elevation (solids + climbable ramps!)
     const floorY = this.sampleFloorHeight(this.px, this.py, this.pz, radius);
-
     this.vy -= 28 * dt;
     this.py += this.vy * dt;
 
@@ -479,7 +554,6 @@ export class GameEngine {
       this.vy = 0;
       this.isGrounded = true;
       this.jumpsUsed = 0;
-      // Record safe dry land position
       if (floorY >= -0.2) {
         this.lastSafePos.set(this.px, floorY + 0.1, this.pz);
       }
@@ -487,10 +561,9 @@ export class GameEngine {
       this.isGrounded = false;
     }
 
-    // Playful gentle ocean splash rescue if player jumps off pier into sea
     if (this.py < -2.35) {
       this.spawnBurst(this.px, -2.0, this.pz, 0x67e8f9, 14);
-      this.audio.playJump(false);
+      this.audio.playSplash();
       this.px = this.lastSafePos.x;
       this.py = this.lastSafePos.y + 0.6;
       this.pz = this.lastSafePos.z;
@@ -500,7 +573,6 @@ export class GameEngine {
       this.callbacks.onCallout('SPLASH! BACK ON DRY LAND');
     }
 
-    // Update character transform & animation
     const horizSpeed = Math.hypot(this.vx, this.vz);
     this.character.container.position.set(this.px, this.py, this.pz);
     this.character.update(dt, {
@@ -511,32 +583,79 @@ export class GameEngine {
       vy: this.vy,
     });
 
-    // Buff ring visual
     this.buffAura.visible = this.magnetTimer > 0 || this.bootsTimer > 0;
     if (this.buffAura.visible) {
       this.buffAura.rotation.z += dt * 3.0;
-      const mat = this.buffAura.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(this.magnetTimer > 0 ? 0xec4899 : 0xf97316);
+      (this.buffAura.material as THREE.MeshBasicMaterial).color.setHex(this.magnetTimer > 0 ? 0xec4899 : 0xf97316);
     }
 
-    // Dynamic District detection as you walk around the open peninsula!
+    // Update all 4 Interactive District Drama Set-Pieces!
+    this.world.updateSetPieces(dt, this.elapsed, this.px, this.py, this.pz, {
+      onQuack: () => this.audio.playQuack(),
+      onSplash: () => {
+        this.audio.playSplash();
+        this.spawnBurst(this.px, this.py + 0.8, this.pz, 0x67e8f9, 10);
+      },
+      onDuckRescued: (count, total) => {
+        this.score += 150;
+        this.spawnBurst(this.world.duckPoolCenter.x, 0.9, this.world.duckPoolCenter.z, 0xfacc15, 16);
+        this.callbacks.onCallout(`DUCK RESCUED! (${count}/${total}) +150`);
+        this.emitHud();
+      },
+      onCraneStart: () => {
+        this.audio.playCraneStart();
+        this.callbacks.onCallout('PORT CRANE ACTIVATED — INCOMING CRATE!');
+        this.cinematicTimer = 2.0;
+        this.cinematicFocus.set(74, 4, -20);
+      },
+      onCraneSmash: (x, y, z) => {
+        this.audio.playCraneSmash();
+        this.cameraShake = 0.85;
+        this.spawnBurst(x, y, z, 0xfbbf24, 28, 9.5);
+        this.spawnBurst(x, y, z, 0xf59e0b, 18, 7.5);
+      },
+      onDistrictAwaken: (zoneIdx, ox, oy, oz) => {
+        const zt = ZONES[zoneIdx];
+        this.score += 500;
+        this.audio.playAwakenWave();
+        this.cinematicTimer = 2.5;
+        this.cinematicFocus.set(ox, oy + 2.5, oz);
+        this.spawnBurst(ox, oy + 1.5, oz, zt.shockwaveColor, 30, 10.0);
+        this.callbacks.onDistrictAwakenBanner(zoneIdx, zt.name, zt.questDoneText);
+
+        // Launch celebratory burst if Sunset awakened OR all 4 districts awakened!
+        if (zoneIdx === 3 || this.world.awakenedZones.size >= 4) {
+          this.launchFirework(ox, oz);
+          this.launchFirework(ox + 10, oz - 6);
+        }
+        if (this.world.awakenedZones.size >= 4) {
+          this.score += 2000;
+          this.callbacks.onCallout('ALL 4 DISTRICTS AWAKENED — GRAND FESTIVAL! +2,000!');
+        }
+        this.emitHud();
+      },
+      onSpawnBonusGems: (cx, y, cz, count) => {
+        this.world.spawnDynamicGems(cx, y, cz, count, this.currentZoneIdx);
+        this.emitHud();
+      },
+    });
+
+    // Dynamic district detection as player walks freely across the peninsula
     const nextZone = getZoneIndexAt(this.px, this.pz);
     if (nextZone !== this.currentZoneIdx) {
       this.currentZoneIdx = nextZone;
       const firstTime = !this.discoveredZones.has(nextZone);
       this.discoveredZones.add(nextZone);
       this.audio.playZoneShift();
-      this.callbacks.onZoneChange(nextZone, ZONES[nextZone].name);
+      this.callbacks.onZoneChange(nextZone, ZONES[nextZone].name, this.world.awakenedZones.has(nextZone));
       if (firstTime) {
         this.score += 150;
         this.callbacks.onCallout(`DISCOVERED ${ZONES[nextZone].name}! +150`);
       }
     }
 
-    // Check collectible pickups across the open map
     this.checkCollectibles(dt);
 
-    // Throttled HUD & radar update (~20 Hz)
     this.hudThrottle += dt;
     if (this.hudThrottle >= 0.05) {
       this.hudThrottle = 0;
@@ -547,14 +666,10 @@ export class GameEngine {
   private collidesHorizontally(x: number, y: number, z: number, radius: number, stepAllowance: number): boolean {
     const playerHead = y + 1.68;
     const playerShin = y + stepAllowance;
-
     for (const b of this.world.solids) {
       if (x + radius <= b.minX || x - radius >= b.maxX) continue;
       if (z + radius <= b.minZ || z - radius >= b.maxZ) continue;
-      // Only block if box rises significantly above player's feet and overlaps body height
-      if (b.maxY > playerShin && b.minY < playerHead) {
-        return true;
-      }
+      if (b.maxY > playerShin && b.minY < playerHead) return true;
     }
     return false;
   }
@@ -563,38 +678,29 @@ export class GameEngine {
     let bestY: number | null = null;
     const stepReach = y + 0.65;
 
-    // 1. Check walkable solid tops
     for (const b of this.world.solids) {
       if (!b.walkableTop) continue;
       if (x + radius * 0.75 < b.minX || x - radius * 0.75 > b.maxX) continue;
       if (z + radius * 0.75 < b.minZ || z - radius * 0.75 > b.maxZ) continue;
-      if (b.maxY <= stepReach) {
-        if (bestY === null || b.maxY > bestY) bestY = b.maxY;
+      if (b.maxY <= stepReach && (bestY === null || b.maxY > bestY)) {
+        bestY = b.maxY;
       }
     }
 
-    // 2. Check climbable ramps
     for (const r of this.world.ramps) {
       if (x + radius * 0.6 < r.minX || x - radius * 0.6 > r.maxX) continue;
       if (z + radius * 0.6 < r.minZ || z - radius * 0.6 > r.maxZ) continue;
-
       let t = 0;
-      if (r.upDir === 'north') {
-        t = (r.maxZ - z) / Math.max(0.01, r.maxZ - r.minZ);
-      } else if (r.upDir === 'south') {
-        t = (z - r.minZ) / Math.max(0.01, r.maxZ - r.minZ);
-      } else if (r.upDir === 'east') {
-        t = (x - r.minX) / Math.max(0.01, r.maxX - r.minX);
-      } else {
-        t = (r.maxX - x) / Math.max(0.01, r.maxX - r.minX);
-      }
+      if (r.upDir === 'north') t = (r.maxZ - z) / Math.max(0.01, r.maxZ - r.minZ);
+      else if (r.upDir === 'south') t = (z - r.minZ) / Math.max(0.01, r.maxZ - r.minZ);
+      else if (r.upDir === 'east') t = (x - r.minX) / Math.max(0.01, r.maxX - r.minX);
+      else t = (r.maxX - x) / Math.max(0.01, r.maxX - r.minX);
       t = THREE.MathUtils.clamp(t, 0, 1);
       const rampY = r.lowY + t * (r.highY - r.lowY);
-      if (rampY <= stepReach + 0.25) {
-        if (bestY === null || rampY > bestY) bestY = rampY;
+      if (rampY <= stepReach + 0.25 && (bestY === null || rampY > bestY)) {
+        bestY = rampY;
       }
     }
-
     return bestY;
   }
 
@@ -609,7 +715,6 @@ export class GameEngine {
       const dz = c.mesh.position.z - this.pz;
       const distSq = dx * dx + dy * dy + dz * dz;
 
-      // Magnet pull
       if (this.magnetTimer > 0 && distSq < cfg.magnetRadius * cfg.magnetRadius) {
         c.mesh.position.x = THREE.MathUtils.lerp(c.mesh.position.x, this.px, dt * 8);
         c.mesh.position.y = THREE.MathUtils.lerp(c.mesh.position.y, this.py + 1.0, dt * 8);
@@ -630,8 +735,8 @@ export class GameEngine {
       if (remaining === 0 && this.world.collectibles.length > 0 && !this.celebratedAll) {
         this.celebratedAll = true;
         this.score += 1500;
-        this.audio.playZoneShift();
-        this.callbacks.onCallout('100% MAP COMPLETE! +1,500!');
+        this.audio.playAwakenWave();
+        this.callbacks.onCallout('100% COLLECTIBLES FOUND! +1,500!');
         this.spawnBurst(this.px, this.py + 1.4, this.pz, 0xfbbf24, 28);
       }
       this.emitHud();
@@ -676,13 +781,18 @@ export class GameEngine {
 
   private updateLightingAndCamera(dt: number) {
     const zTheme = ZONES[this.currentZoneIdx] || ZONES[0];
-    const rate = Math.min(1, dt * 1.6);
+    const isAwake = this.world.awakenedZones.has(this.currentZoneIdx);
+    const rate = Math.min(1, dt * 1.9);
 
-    this.fog.color.lerp(new THREE.Color(zTheme.fogColor), rate);
-    this.sunLight.color.lerp(new THREE.Color(zTheme.sunColor), rate);
-    this.sunLight.intensity = THREE.MathUtils.lerp(this.sunLight.intensity, zTheme.sunIntensity, rate);
-    this.hemiLight.color.lerp(new THREE.Color(zTheme.hemiSky), rate);
-    this.hemiLight.groundColor.lerp(new THREE.Color(zTheme.hemiGround), rate);
+    this.fog.color.lerp(new THREE.Color(isAwake ? zTheme.fogColor : zTheme.dormantFogColor), rate);
+    this.sunLight.color.lerp(new THREE.Color(isAwake ? zTheme.sunColor : 0xe2e8f0), rate);
+    this.sunLight.intensity = THREE.MathUtils.lerp(
+      this.sunLight.intensity,
+      isAwake ? zTheme.sunIntensity : zTheme.dormantSunIntensity,
+      rate
+    );
+    this.hemiLight.color.lerp(new THREE.Color(isAwake ? zTheme.hemiSky : 0xcbd5e1), rate);
+    this.hemiLight.groundColor.lerp(new THREE.Color(isAwake ? zTheme.hemiGround : 0x64748b), rate);
 
     this.sunLight.position.set(this.px + 26, this.py + 44, this.pz + 24);
     this.sunLight.target.position.set(this.px, this.py, this.pz);
@@ -697,7 +807,26 @@ export class GameEngine {
       return;
     }
 
-    // Smooth third-person orbit camera around player
+    // Dramatic wide-angle pull-back sweep during District Awakening & Crane Crate Smash!
+    if (this.cinematicTimer > 0) {
+      const orbitA = this.cameraYaw + (2.5 - this.cinematicTimer) * 0.25;
+      const desired = new THREE.Vector3(
+        this.cinematicFocus.x + Math.sin(orbitA) * 19.5,
+        this.cinematicFocus.y + 11.5,
+        this.cinematicFocus.z + Math.cos(orbitA) * 19.5
+      );
+      if (this.cameraShake > 0) {
+        this.cameraShake = Math.max(0, this.cameraShake - dt * 2.2);
+        desired.x += (Math.random() - 0.5) * this.cameraShake * 1.4;
+        desired.y += (Math.random() - 0.5) * this.cameraShake * 1.1;
+      }
+      this.camera.position.lerp(desired, Math.min(1, dt * 4.5));
+      this.camera.lookAt(this.cinematicFocus);
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 66, dt * 4);
+      this.camera.updateProjectionMatrix();
+      return;
+    }
+
     const horizDist = Math.cos(this.cameraPitch) * this.cameraDist;
     const vertDist = Math.sin(this.cameraPitch) * this.cameraDist + 1.65;
     const desiredCamPos = new THREE.Vector3(
@@ -705,6 +834,12 @@ export class GameEngine {
       Math.max(this.py + vertDist, 1.2),
       this.pz + Math.cos(this.cameraYaw) * horizDist
     );
+
+    if (this.cameraShake > 0) {
+      this.cameraShake = Math.max(0, this.cameraShake - dt * 2.5);
+      desiredCamPos.x += (Math.random() - 0.5) * this.cameraShake * 1.1;
+      desiredCamPos.y += (Math.random() - 0.5) * this.cameraShake * 0.9;
+    }
 
     this.camera.position.lerp(desiredCamPos, Math.min(1, dt * 8.5));
     this.camera.lookAt(this.px, this.py + 1.45, this.pz);
@@ -719,11 +854,27 @@ export class GameEngine {
     const total = this.world.collectibles.length;
     const collectedCount = this.world.collectibles.filter((c) => c.collected).length;
     const cfg = this.collectibles.getConfig();
+    const ducksRescued = this.world.getRescuedDuckCount();
+    const isCurrentAwake = this.world.awakenedZones.has(this.currentZoneIdx);
+
+    let currentQuestTitle = z.questPrompt;
+    if (isCurrentAwake) {
+      currentQuestTitle = z.questDoneText;
+    } else if (this.currentZoneIdx === 0) {
+      currentQuestTitle = `Chase Runaway Ducks into Pool (${ducksRescued}/4)`;
+    }
+
     const radarDots: RadarDot[] = cfg.showRadarDots
       ? this.world.collectibles
           .filter((c) => !c.collected)
           .map((c) => ({ x: c.mesh.position.x, z: c.mesh.position.z, kind: c.kind }))
       : [];
+
+    // Always mark uncompleted district drama objectives as pulsing star beacons on the mini-map!
+    for (let zi = 0; zi < 4; zi++) {
+      const qPos = this.world.getQuestMarkerPos(zi);
+      if (qPos) radarDots.push({ x: qPos.x, z: qPos.z, kind: 'quest' });
+    }
 
     return {
       isExploring: this.isExploring,
@@ -732,8 +883,12 @@ export class GameEngine {
       totalCollectibles: total,
       zoneIndex: this.currentZoneIdx,
       zoneName: z.name,
-      zoneAccent: z.accentHex,
+      zoneAccent: isCurrentAwake ? z.accentHex : '#94a3b8',
       discoveredZones: Array.from(this.discoveredZones),
+      awakenedZones: Array.from(this.world.awakenedZones),
+      currentQuestTitle,
+      currentQuestDone: isCurrentAwake,
+      ducksRescued,
       collectedLetters: Array.from(this.collectedLetters),
       magnetRemaining: this.magnetTimer,
       bootsRemaining: this.bootsTimer,

@@ -49,7 +49,7 @@ export const DEFAULT_CHARACTER_TUNING: CharacterTuning = {
 export interface RadarDot {
   x: number;
   z: number;
-  kind: CollectibleKind;
+  kind: CollectibleKind | 'quest';
 }
 
 export interface HudSnapshot {
@@ -61,6 +61,10 @@ export interface HudSnapshot {
   zoneName: string;
   zoneAccent: string;
   discoveredZones: number[];
+  awakenedZones: number[];
+  currentQuestTitle: string;
+  currentQuestDone: boolean;
+  ducksRescued: number;
   collectedLetters: string[];
   magnetRemaining: number;
   bootsRemaining: number;

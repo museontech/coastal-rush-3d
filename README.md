@@ -1,34 +1,22 @@
-# COASTAL RUSH — 3D Solarpunk Open-World Explorer
+# COASTAL RUSH — 3D Solarpunk Revival Park
 
-A single-player **360° free-roam 3D exploration & collectible-hunting game** built with **Three.js + Vite + TypeScript**, inspired by the sunny cel-shaded seaside solarpunk aesthetic of Shopify's BFCM Skate Park (`bfcm.shopify.com/skate`).
+A single-player **360° free-roam 3D open-world exploration game** built with **Three.js + Vite + TypeScript**, inspired by the sunny cel-shaded seaside solarpunk aesthetic of Shopify's BFCM Skate Park (`bfcm.shopify.com/skate`).
 
-## Key Features
+## Core Drama & Creative Mechanics
 
-- **Relaxed Free-Roam Exploration (No Auto-Run)**:
-  - Walk, jog, jump, and double-jump freely in any direction at a comfortable pace (`7.5 m/s` default jog, adjustable `4.5–13.5 m/s` in Settings, optional `SHIFT` sprint) with full mouse-drag / `Q` & `E` 360° orbit camera.
-- **4 Interconnected Seaside Districts** (walk seamlessly between all 4 areas with dynamic sky, sun, fog, and ocean mood shifts—or fast-travel via the **Districts** panel):
-  1. **Sunlit Plaza (Center)** — Elevated graffiti-stenciled spawn overlook, checkered skate bowls, climbable mint-awning terrace pavilion, and a bridge out to the giant rotating **Solar Horizon Globe** island.
-  2. **Harbour Pier (East)** — Honey-cedar timber pier, multi-level climbable pastel shipping containers & catwalks, towering harbour cranes, and offshore wind turbines.
-  3. **Botanical Canyon (West)** — Stepped stone cliff terraces, twin cascading turquoise waterfalls, vine-draped viaduct arches, and two walk-in glass greenhouses.
-  4. **Golden Sunset Dome (North)** — Twilight coral-violet atmosphere, soaring luminous neon arches, glowing festival pylons, and a climbable 3-tier **Sunset Spire**.
-- **Scattered Collectibles + Live Configurator & Mini-Map Radar**:
-  - Dozens of collectibles tucked into rooftops, container tops, greenhouses, waterfall pools, behind palms, and around the Solar Globe—plus 4 hidden **R-U-S-H** letters (one secret spot per district).
-  - Real-time top-left **Mini-Map Radar** showing all 4 districts, your facing direction, and toggleable dots for remaining items.
-  - Customize active item types, world treasure density (`Cozy / Normal / Rich / Max`), visual theme (`Gold Coin / Crystal / Neon Cube / Solar Ring`), custom `.glb/.gltf` collectible upload, points, magnet radius, and base jog speed.
-- **External 3D Character Import & Replacement (`.glb`, `.gltf`, `.fbx`, `.obj`)**:
-  - Drag-and-drop or browse local 3D models, load via public URL, or test immediately with the bundled `public/models/sample-astro-bot.glb`.
-  - Auto-scaling, ground alignment, facing rotation (`0° / 90° / 180° / 270°`), embedded animation clip matching, and procedural walk bounce for static models.
-- **100% English UI & Pure Single-Player**.
+### 1. Dormant-to-Vivid World Revival Shockwaves
+Every district begins powered down in cool overcast monochrome—wind turbines frozen, waterfalls muted, Solar Globe dim, neon arches dark. Completing each district's interactive set-piece unleashes a **giant expanding 3D color shockwave + cinematic camera pull-back**, flooding that entire district with vivid sunlit Solarpunk color and bringing its monuments roaring back to life!
 
-## Controls
+### 2. Four Interactive District Set-Pieces
+1. **Sunlit Plaza — Runaway Duck Chaos**: Four oversized squeaky yellow ducks roam the monochrome plaza and flee quacking when you approach. Herd all 4 into the central Plaza Fountain Pool to erupt the fountain geyser, awaken the district, spin up the giant **Solar Horizon Globe**, and launch the **Monorail Sky-Train**!
+2. **Harbour Pier — Port Crane Mystery Crate Smash**: Climb the stacked pastel shipping containers and hit the pulsing red **Crane Switch** on the highest container roof. The towering harbour crane swings its boom across the pier and drops a glowing **Golden Mystery Crate**, smashing it into flying shards and showering bonus gems across the boardwalk while firing up all 6 offshore **Wind Turbines**!
+3. **Botanical Canyon — Secret Waterfall Cave & Giant Blooms**: Climb the cliff terrace and walk **straight through the North Waterfall curtain** to uncover a hidden crystal grotto. Touch the floating **Ancient Bloom Core** to flood the canyon with emerald color, surge the twin waterfalls, and sprout **10 giant stylized Solarpunk lotus blooms** across the valley and glass greenhouses!
+4. **Golden Sunset Dome — Spire Party Ignition & Live 3D Fireworks**: Climb all 3 tiers of the checkered **Sunset Spire** and step onto the neon **Party Ignition Pad** to ignite the pulsing overhead neon light arches and launch a continuous **3D Sky Fireworks Show**!
 
-| Action | Desktop | Mobile |
-| --- | --- | --- |
-| Free Move (360°) | `W / A / S / D` or Arrow Keys | Left Virtual Stick |
-| Sprint | Hold `SHIFT` | — |
-| Jump / Double Jump | `SPACE` | Right `JUMP` Button |
-| Orbit Camera | Drag Mouse or `Q` / `E` | Drag Screen |
-| Zoom Camera | Mouse Wheel | — |
+### 3. Open-World Collectibles, Mini-Map Radar & External 3D Character Import
+- **Relaxed Free-Roam Controls (No Auto-Run)**: `7.5 m/s` comfortable jog speed (adjustable `4.5–13.5 m/s`), optional `SHIFT` sprint, `SPACE` jump/double-jump, mouse-drag or `Q/E` 360° orbit camera.
+- **Configurable Collectibles**: Toggle Solar Coins, Prism Gems, Secret `R-U-S-H` Letters, Magnets, and Speed Boots; adjust treasure density (`Cozy / Normal / Rich / Max`); switch mesh themes or upload a custom `.glb/.gltf` collectible.
+- **Live External 3D Character Import (`.glb`, `.gltf`, `.fbx`, `.obj`)**: Drag-and-drop or upload any local 3D model, paste a public URL, or one-click test with the bundled `public/models/sample-astro-bot.glb`. Includes auto-scaling, ground alignment, rotation presets, animation clip auto-matching, and procedural walk bounce for static models.
 
 ## Local Development & Build
 
