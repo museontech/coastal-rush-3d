@@ -1,0 +1,20 @@
+{
+  "name": "coastal-rush-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Solarpunk seaside 3D endless runner inspired by Shopify BFCM Skate, featuring dynamic multi-zone maps, configurable collectibles, and live external 3D character (.glb/.gltf/.fbx/.obj) import.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.2.0"
+  }
+}

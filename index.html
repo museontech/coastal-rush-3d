@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>COASTAL RUSH — 3D Solarpunk Runner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-wrap"></div>
+
+      <!-- Top Left: Live Run HUD -->
+      <header id="hud-top-left" class="hud-panel hidden">
+        <div class="zone-pill" id="zone-pill">
+          <span class="zone-dot" id="zone-dot"></span>
+          <span id="zone-name">SUNLIT PLAZA</span>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-value" id="hud-score">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">DIST</span>
+            <span class="stat-value"><span id="hud-dist">0</span>m</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ITEMS</span>
+            <span class="stat-value" id="hud-coins">0</span>
+          </div>
+        </div>
+        <div class="rush-letters" id="rush-letters" aria-label="Bonus letters">
+          <span class="letter-chip" data-letter="R">R</span>
+          <span class="letter-chip" data-letter="U">U</span>
+          <span class="letter-chip" data-letter="S">S</span>
+          <span class="letter-chip" data-letter="H">H</span>
+        </div>
+        <div class="active-buffs" id="active-buffs"></div>
+      </header>
+
+      <!-- Top Right: Graphic Brand Badge & Minimal Icon Toolbar (Shopify Skate inspired) -->
+      <aside id="hud-top-right">
+        <div class="brand-ribbon" id="brand-ribbon">
+          <span class="brand-icon">▶</span>
+          <span>COASTAL RUSH</span>
+        </div>
+        <div class="icon-stack">
+          <button class="icon-btn" id="btn-character" title="3D Character Studio (Import .GLB/.GLTF/.FBX/.OBJ)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="7" r="4"></circle>
+              <path d="M5.5 21a6.5 6.5 0 0 1 13 0"></path>
+            </svg>
+            <span class="btn-tag">3D</span>
+          </button>
+          <button class="icon-btn" id="btn-collectibles" title="Collectibles Settings">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-zones" title="Map Zones & Biome Switch">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+              <line x1="8" y1="2" x2="8" y2="18"></line>
+              <line x1="16" y1="6" x2="16" y2="22"></line>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btn-sound" title="Toggle Sound">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button class="icon-btn hidden" id="btn-pause" title="Pause / Resume">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="4" width="4" height="16"></rect>
+              <rect x="14" y="4" width="4" height="16"></rect>
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Zone Transition Banner -->
+      <div id="zone-banner" class="zone-banner hidden">
+        <span class="zone-banner-sub">ENTERING ZONE</span>
+        <span class="zone-banner-title" id="zone-banner-title">HARBOUR PIER</span>
+      </div>
+
+      <!-- Floating Callout Toast -->
+      <div id="callout-toast" class="callout-toast hidden"></div>
+
+      <!-- Start Overlay -->
+      <section id="overlay-start" class="center-overlay">
+        <div class="hero-card">
+          <div class="hero-kicker">SOLARPUNK SEASIDE 3D RUNNER</div>
+          <h1 class="hero-title">COASTAL RUSH</h1>
+          <p class="hero-sub">
+            Sprint across four shifting seaside districts, customize collectibles on the fly,
+            or drop in your own 3D character model.
+          </p>
+          <div class="hero-actions">
+            <button class="btn-primary" id="btn-play">START RUN</button>
+            <button class="btn-secondary" id="btn-hero-character">IMPORT 3D CHARACTER</button>
+            <button class="btn-secondary" id="btn-hero-collectibles">COLLECTIBLES</button>
+          </div>
+          <div class="controls-legend">
+            <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Steer</span>
+            <span><kbd>SPACE</kbd> / <kbd>W</kbd> Jump &amp; Double Jump</span>
+            <span><kbd>S</kbd> / <kbd>SHIFT</kbd> Slide &amp; Fast-Fall</span>
+          </div>
+          <div class="best-strip">
+            <span>BEST SCORE: <strong id="start-best-score">0</strong></span>
+            <span>BEST DISTANCE: <strong id="start-best-dist">0m</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlay-gameover" class="center-overlay hidden">
+        <div class="hero-card gameover-card">
+          <div class="hero-kicker">RUN COMPLETE</div>
+          <h2 class="hero-title" id="gameover-headline">WIPEOUT!</h2>
+          <div class="summary-grid">
+            <div class="summary-cell">
+              <span class="summary-label">FINAL SCORE</span>
+              <span class="summary-val" id="go-score">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-label">DISTANCE</span>
+              <span class="summary-val" id="go-dist">0m</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-label">COLLECTED</span>
+              <span class="summary-val" id="go-coins">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-label">BEST SCORE</span>
+              <span class="summary-val" id="go-best">0</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn-primary" id="btn-restart">RUN AGAIN</button>
+            <button class="btn-secondary" id="btn-go-character">SWAP 3D MODEL</button>
+            <button class="btn-secondary" id="btn-go-collectibles">EDIT COLLECTIBLES</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Drawer: 3D Character Studio -->
+      <aside id="drawer-character" class="drawer hidden" aria-label="3D Character Studio">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-kicker">3D MODEL REPLACEMENT</div>
+            <h3>Character Studio</h3>
+          </div>
+          <button class="drawer-close" data-close-drawer>&times;</button>
+        </div>
+        <div class="drawer-body">
+          <div class="section-label">Built-In Runners</div>
+          <div class="preset-grid" id="preset-char-grid">
+            <button class="preset-btn active" data-char-preset="visor">
+              <strong>Retro Visor</strong>
+              <span>Blue Hoodie + CRT</span>
+            </button>
+            <button class="preset-btn" data-char-preset="mintbot">
+              <strong>Solar Bot</strong>
+              <span>Mint Chassis</span>
+            </button>
+            <button class="preset-btn" data-char-preset="coral">
+              <strong>Coral Dash</strong>
+              <span>Seaside Street</span>
+            </button>
+          </div>
+
+          <div class="section-label">Import External 3D Character</div>
+          <div class="dropzone" id="char-dropzone">
+            <input type="file" id="char-file-input" accept=".glb,.gltf,.fbx,.obj" hidden />
+            <div class="dropzone-title">Drop .GLB / .GLTF / .FBX / .OBJ here</div>
+            <div class="dropzone-sub">or click to choose a local 3D model file</div>
+            <button class="btn-outline" id="btn-pick-char-file" type="button">CHOOSE 3D FILE</button>
+          </div>
+
+          <div class="sample-row">
+            <button class="btn-small" id="btn-load-sample-glb" type="button">Load Bundled Sample .GLB</button>
+            <a class="btn-small link-btn" href="./models/sample-astro-bot.glb" download="sample-astro-bot.glb">Download Sample .GLB</a>
+          </div>
+
+          <div class="url-row">
+            <input type="url" id="char-url-input" placeholder="Or paste a public .glb / .gltf URL..." />
+            <button class="btn-small" id="btn-load-char-url" type="button">LOAD</button>
+          </div>
+
+          <div class="status-pill" id="char-status">Active: Retro Visor (Built-in)</div>
+
+          <div class="section-label">Transform &amp; Animation Tuning</div>
+          <div class="control-group">
+            <label>Facing Rotation</label>
+            <div class="segmented" id="char-rot-group">
+              <button type="button" data-rot="0">0°</button>
+              <button type="button" data-rot="90">90°</button>
+              <button type="button" data-rot="180" class="active">180°</button>
+              <button type="button" data-rot="270">270°</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Scale Multiplier <span id="char-scale-val">1.00x</span></label>
+            <input type="range" id="char-scale" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <div class="control-group">
+            <label>Ground Height Offset <span id="char-y-val">0.00</span></label>
+            <input type="range" id="char-y-offset" min="-0.6" max="0.8" step="0.02" value="0" />
+          </div>
+
+          <div class="control-group">
+            <label>Animation Clip</label>
+            <select id="char-anim-select">
+              <option value="auto">Auto-Match / Procedural Motion</option>
+            </select>
+          </div>
+
+          <label class="toggle-row">
+            <input type="checkbox" id="char-proc-motion" checked />
+            <span>Procedural Run Bounce &amp; Lean (great for static models)</span>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Drawer: Collectibles Customizer -->
+      <aside id="drawer-collectibles" class="drawer hidden" aria-label="Collectibles Configurator">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-kicker">GAMEPLAY CONFIGURATOR</div>
+            <h3>Collectibles Setup</h3>
+          </div>
+          <button class="drawer-close" data-close-drawer>&times;</button>
+        </div>
+        <div class="drawer-body">
+          <div class="section-label">Active Collectible Types</div>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-coins" checked />
+            <span>Solar Coins (Main Trail Pickups)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-gems" checked />
+            <span>Prism Gems (High-Value Ramp Bonus)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-letters" checked />
+            <span>R-U-S-H Bonus Letters (+1,000 Set Bonus)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-magnet" checked />
+            <span>Magnet Power-Up (Auto-Pull Items)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-shield" checked />
+            <span>Energy Shield (Absorbs 1 Crash)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="col-enable-turbo" checked />
+            <span>Turbo Star (Invincible Speed Dash)</span>
+          </label>
+
+          <div class="section-label">Spawn Density</div>
+          <div class="segmented" id="col-density-group">
+            <button type="button" data-density="low">Low</button>
+            <button type="button" data-density="normal" class="active">Normal</button>
+            <button type="button" data-density="rich">Rich</button>
+            <button type="button" data-density="fever">Fever</button>
+          </div>
+
+          <div class="section-label">Primary Collectible Visual Theme</div>
+          <div class="segmented" id="col-style-group">
+            <button type="button" data-style="coin" class="active">Gold Coin</button>
+            <button type="button" data-style="star">Crystal</button>
+            <button type="button" data-style="cube">Neon Cube</button>
+            <button type="button" data-style="ring">Solar Ring</button>
+          </div>
+
+          <div class="control-group">
+            <label>Points per Primary Item <span id="col-points-val">25</span></label>
+            <input type="range" id="col-points" min="10" max="100" step="5" value="25" />
+          </div>
+
+          <div class="control-group">
+            <label>Magnet Pull Radius <span id="col-magnet-val">7.5m</span></label>
+            <input type="range" id="col-magnet-radius" min="4" max="14" step="0.5" value="7.5" />
+          </div>
+
+          <div class="section-label">Custom 3D Collectible (.GLB / .GLTF)</div>
+          <div class="sample-row">
+            <input type="file" id="col-file-input" accept=".glb,.gltf" hidden />
+            <button class="btn-small" id="btn-pick-col-file" type="button">Upload 3D Item</button>
+            <button class="btn-small" id="btn-reset-col" type="button">Reset Defaults</button>
+          </div>
+          <div class="status-pill" id="col-status">Using built-in Gold Coin mesh</div>
+        </div>
+      </aside>
+
+      <!-- Drawer: Map Zones -->
+      <aside id="drawer-zones" class="drawer hidden" aria-label="Map Zones">
+        <div class="drawer-header">
+          <div>
+            <div class="drawer-kicker">DYNAMIC SEASIDE WORLD</div>
+            <h3>Map Zones</h3>
+          </div>
+          <button class="drawer-close" data-close-drawer>&times;</button>
+        </div>
+        <div class="drawer-body">
+          <p class="drawer-hint">
+            Zones automatically morph every <strong>240m</strong> as you run. You can also jump straight into any district below.
+          </p>
+          <div class="zone-cards" id="zone-cards">
+            <button class="zone-card active" data-zone-idx="0">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#38bdf8,#f2ede4);"></span>
+              <div>
+                <strong>01 · Sunlit Plaza</strong>
+                <span>Checkered skate ramps, wind turbines &amp; Solar Globe</span>
+              </div>
+            </button>
+            <button class="zone-card" data-zone-idx="1">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#0284c7,#f59e0b);"></span>
+              <div>
+                <strong>02 · Harbour Pier</strong>
+                <span>Timber boardwalk, shipping containers &amp; port cranes</span>
+              </div>
+            </button>
+            <button class="zone-card" data-zone-idx="2">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#10b981,#67e8f9);"></span>
+              <div>
+                <strong>03 · Botanical Viaduct</strong>
+                <span>Vine arches, cascading waterfalls &amp; solar greenhouses</span>
+              </div>
+            </button>
+            <button class="zone-card" data-zone-idx="3">
+              <span class="zone-swatch" style="background: linear-gradient(135deg,#fb7185,#6366f1);"></span>
+              <div>
+                <strong>04 · Golden Sunset Dome</strong>
+                <span>Twilight glow, soaring light arcs &amp; neon gates</span>
+              </div>
+            </button>
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="zone-auto-cycle" checked />
+            <span>Auto-transition scenes every 240m</span>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Mobile Quick Hints -->
+      <div id="mobile-hint" class="mobile-hint hidden">Swipe ← → to steer · ↑ jump · ↓ slide</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
